@@ -286,7 +286,7 @@ int main() {
     int option;
     
     printf("Digite o nome do arquivo de imagem PPM (formato *.ppm): ");
-    scanf("%s", inputFilename);
+    scanf("%99s", inputFilename);
     
     PPMImage* inputImage = loadPPMImage(inputFilename);
     if (!inputImage) {
