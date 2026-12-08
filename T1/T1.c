@@ -86,18 +86,21 @@ PPMImage* loadPPMImage(const char* filename) {
         return NULL;
     }
     
-    char format[3];
+    char format[3] = "";
     int width, height, maxval;
     
-    fscanf(fp, "%s", format);
-    if (strcmp(format, "P3") != 0) {
+    if (fscanf(fp, "%2s", format) != 1 || strcmp(format, "P3") != 0) {
         printf("Erro: Formato %s não suportado. Apenas P3 (PPM) é suportado.\n", format);
         fclose(fp);
         return NULL;
     }
     
-    fscanf(fp, "%d %d", &width, &height);
-    fscanf(fp, "%d", &maxval);
+    if (fscanf(fp, "%d %d", &width, &height) != 2 || fscanf(fp, "%d", &maxval) != 1
+        || width <= 0 || height <= 0 || maxval <= 0) {
+        printf("Erro: Cabeçalho PPM inválido em %s\n", filename);
+        fclose(fp);
+        return NULL;
+    }
     
     PPMImage* img = createPPMImage(width, height);
     if (!img) {
@@ -109,7 +112,12 @@ PPMImage* loadPPMImage(const char* filename) {
     
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
-            fscanf(fp, "%d %d %d", &img->pixels[i][j][0], &img->pixels[i][j][1], &img->pixels[i][j][2]);
+            if (fscanf(fp, "%d %d %d", &img->pixels[i][j][0], &img->pixels[i][j][1], &img->pixels[i][j][2]) != 3) {
+                printf("Erro: Arquivo %s terminou antes do esperado\n", filename);
+                freePPMImage(img);
+                fclose(fp);
+                return NULL;
+            }
         }
     }
     
@@ -286,7 +294,9 @@ int main() {
     int option;
     
     printf("Digite o nome do arquivo de imagem PPM (formato *.ppm): ");
-    scanf("%99s", inputFilename);
+    if (scanf("%99s", inputFilename) != 1) {
+        return 1;
+    }
     
     PPMImage* inputImage = loadPPMImage(inputFilename);
     if (!inputImage) {
@@ -305,7 +315,11 @@ int main() {
     printf("5. Colorida -> Rotacionar a imagem 90°\n");
     printf("6. Colorida -> Rotacionar a imagem 180°\n");
     printf("Opção: ");
-    scanf("%d", &option);
+    if (scanf("%d", &option) != 1) {
+        printf("Opção inválida!\n");
+        freePPMImage(inputImage);
+        return 1;
+    }
     
     PPMImage* outputImage = NULL;
     
